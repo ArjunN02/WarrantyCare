@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.4.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="6.35.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\WarrantyCare.Application\WarrantyCare.Application.csproj" SetTargetFramework="TargetFramework=net8.0" />

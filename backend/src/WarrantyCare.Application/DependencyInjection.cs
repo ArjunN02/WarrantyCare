@@ -1,6 +1,9 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using WarrantyCare.Application.Products;
+using WarrantyCare.Application.Accounts;
+using WarrantyCare.Application.Repairs;
+using WarrantyCare.Application.FluentValidation;
 
 namespace WarrantyCare.Application;
 
@@ -10,6 +13,8 @@ public static class DependencyInjection
     {
         services.AddValidatorsFromAssemblyContaining<RegisterProductRequestValidator>();
         services.AddScoped<ProductWarrantyService>();
+        services.AddScoped<AccountService>();
+        services.AddScoped<RepairService>();
         return services;
     }
 }
