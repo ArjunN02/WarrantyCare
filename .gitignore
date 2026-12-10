@@ -12,9 +12,11 @@ frontend/dist/
 .env.*
 !.env.example
 **/appsettings.Development.json
+**/confidential.json
 
 # IDE and OS files
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
