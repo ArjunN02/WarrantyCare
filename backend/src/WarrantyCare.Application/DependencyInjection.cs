@@ -4,6 +4,7 @@ using WarrantyCare.Application.Products;
 using WarrantyCare.Application.Accounts;
 using WarrantyCare.Application.Repairs;
 using WarrantyCare.Application.FluentValidation;
+using WarrantyCare.Application.RepairSuggestions;
 
 namespace WarrantyCare.Application;
 
@@ -15,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<ProductWarrantyService>();
         services.AddScoped<AccountService>();
         services.AddScoped<RepairService>();
+        services.AddScoped<RepairSuggestionService>();
         return services;
     }
 }

@@ -4,13 +4,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WarrantyCare.Application.Repairs;
 using WarrantyCare.WebApi.Models.Products;
+using WarrantyCare.Application.RepairSuggestions;
 
 namespace WarrantyCare.WebApi.Controllers;
 
 [ApiController, Authorize(Roles = "TECHNICIAN"), Route("api/technician")]
 public sealed class TechnicianController(RepairService repairs, IValidator<SaveDiagnosisRequest> diagnosisValidator,
     IValidator<SubmitEstimateRequest> estimateValidator, IValidator<CompleteRepairRequest> completionValidator,
-    IValidator<RecordPartUsedRequest> partValidator) : ControllerBase
+    IValidator<RecordPartUsedRequest> partValidator, RepairSuggestionService repairSuggestions) : ControllerBase
 {
     [HttpGet("getJobQueue")]
     public async Task<IActionResult> GetJobQueue()
@@ -60,6 +61,22 @@ public sealed class TechnicianController(RepairService repairs, IValidator<SaveD
         if (!errors.IsValid) return BadRequest(new ApiResponse<object>(400, string.Join(" ", errors.Errors.Select(x => x.ErrorMessage)), null));
         var result = await repairs.RecordPartUsedAsync(repairId, UserId, request);
         return StatusCode(result.StatusCode, new ApiResponse<PartUsedDto?>(result.StatusCode, result.Message, result.Data));
+    }
+
+    [HttpPost("generateRepairSuggestions/{repairId:guid}")]
+    public async Task<IActionResult> GenerateRepairSuggestions(Guid repairId)
+    {
+        try
+        {
+            var result = await repairSuggestions.GenerateSuggestionsAsync(repairId, UserId);
+            return StatusCode(result.StatusCode,
+                new ApiResponse<RepairSuggestionsDto?>(result.StatusCode, result.Message, result.Data));
+        }
+        catch (RepairSuggestionGenerationException exception)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new ApiResponse<object>(StatusCodes.Status503ServiceUnavailable, exception.Message, null));
+        }
     }
 
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

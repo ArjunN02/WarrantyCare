@@ -2,10 +2,17 @@ const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5068/a
 
 async function request(path, options = {}) {
   const token = localStorage.getItem('warrantycare.token')
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
-  })
+  let response
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
+    })
+  } catch (error) {
+    if (error?.name === 'TimeoutError' || error?.name === 'AbortError')
+      throw new Error('Repair suggestions timed out. Check that the backend and Ollama are running, then try again.')
+    throw error
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     throw new Error(body?.message || `Request failed (${response.status})`)
@@ -36,6 +43,7 @@ export const warrantyCareApi = {
   createWarrantyPolicy: (payload) => request('/admin/catalog/createWarrantyPolicy', { method: 'POST', body: JSON.stringify(payload) }),
   assignRepair: (repairId, technicianId) => request(`/admin/assignRepair/${repairId}?technicianId=${technicianId}`, { method: 'POST' }),
   getJobQueue: () => request('/technician/getJobQueue'),
+  generateRepairSuggestions: (id) => request(`/technician/generateRepairSuggestions/${id}`, { method: 'POST', signal: AbortSignal.timeout(120_000) }),
   saveDiagnosis: (id, payload) => request(`/technician/saveDiagnosis/${id}`, { method: 'POST', body: JSON.stringify(payload) }),
   submitEstimate: (id, payload) => request(`/technician/submitEstimate/${id}`, { method: 'POST', body: JSON.stringify(payload) }),
   startRepair: (id) => request(`/technician/startRepair/${id}`, { method: 'POST' }),

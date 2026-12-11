@@ -8,8 +8,8 @@ using WarrantyCare.WebApi.Models.Products;
 namespace WarrantyCare.WebApi.Controllers;
 
 [ApiController, Authorize(Roles = "MANUFACTURER_ADMIN"), Route("api/admin/catalog")]
-public sealed class AdminCatalogController(ProductWarrantyService products, IValidator<CreateProductModelRequest> modelValidator,
-    IValidator<CreateWarrantyPolicyRequest> policyValidator) : ControllerBase
+public sealed class AdminCatalogController(ProductWarrantyService products,
+    IValidator<CreateProductModelRequest> modelValidator, IValidator<CreateWarrantyPolicyRequest> policyValidator) : ControllerBase
 {
     [HttpPost("createProductModel")]
     public async Task<IActionResult> CreateProductModel(CreateProductModelRequest request)

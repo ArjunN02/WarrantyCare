@@ -6,6 +6,8 @@ using WarrantyCare.Application.Accounts;
 using WarrantyCare.Infrastructure.Security;
 using WarrantyCare.WebApi.Security;
 using WarrantyCare.Application.Repairs;
+using WarrantyCare.Application.RepairSuggestions;
+using WarrantyCare.Infrastructure.AI;
 
 var builder = WebApplication.CreateBuilder(args);
 var confidentialConfiguration = new ConfigurationBuilder()
@@ -15,6 +17,7 @@ var confidentialConfiguration = new ConfigurationBuilder()
 var signingKey = confidentialConfiguration["Auth:SigningKey"];
 if (string.IsNullOrWhiteSpace(signingKey) || signingKey.Length < 32)
     throw new InvalidOperationException("Auth:SigningKey must be set to at least 32 characters in confidential.json.");
+builder.Configuration.AddConfiguration(confidentialConfiguration);
 builder.Services.AddControllers();
 builder.Services.AddAuthentication("Bearer").AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, BearerTokenHandler>("Bearer", _ => { });
 builder.Services.AddAuthorization();
@@ -35,6 +38,21 @@ builder.Services.AddScoped<IAccountProcedures, AccountProcedureRepository>();
 builder.Services.AddScoped<IServiceCentreProcedures, ServiceCentreProcedureRepository>();
 builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 builder.Services.AddScoped<IRepairProcedures, RepairProcedureRepository>();
+builder.Services.AddScoped<IRepairSuggestionProcedures, RepairSuggestionProcedureRepository>();
+var ollamaOptions = new OllamaOptions
+{
+    BaseUrl = (confidentialConfiguration["Ollama:BaseUrl"] ?? "http://localhost:11434/").TrimEnd('/') + "/",
+    Model = confidentialConfiguration["Ollama:Model"] ?? "qwen3.5:4b"
+};
+if (!Uri.TryCreate(ollamaOptions.BaseUrl, UriKind.Absolute, out var ollamaBaseAddress))
+    throw new InvalidOperationException("Ollama:BaseUrl must be an absolute URL in confidential.json.");
+builder.Services.AddSingleton(ollamaOptions);
+builder.Services.AddHttpClient<OllamaRepairSuggestionGenerator>(client =>
+{
+    client.BaseAddress = ollamaBaseAddress;
+    client.Timeout = TimeSpan.FromMinutes(2);
+});
+builder.Services.AddScoped<IRepairSuggestionGenerator>(services => services.GetRequiredService<OllamaRepairSuggestionGenerator>());
 
 var app = builder.Build();
 if (app.Environment.IsDevelopment())
