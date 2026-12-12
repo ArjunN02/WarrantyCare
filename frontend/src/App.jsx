@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { warrantyCareApi } from './services/api.js'
 
-const serviceCentreId = '30000000-0000-4000-8000-000000000001'
 const ToastContext = createContext(() => {})
 
 export default function App() {
@@ -131,7 +130,7 @@ function AdminWorkspace() {
   const [centreForm, setCentreForm] = useState({ name: '', address: '' })
   const [models, setModels] = useState([]); const [catalogForm, setCatalogForm] = useState({ name: '', manufacturer: '', modelNumber: '' })
   const [policyForm, setPolicyForm] = useState({ productModelId: '', name: 'Standard Warranty', durationInMonths: '12' })
-  const [form, setForm] = useState({ serviceCentreId, email: '', displayName: '', password: '' })
+  const [form, setForm] = useState({ serviceCentreId: '', email: '', displayName: '', password: '' })
   async function refresh() { const [d,t,m,c] = await Promise.all([warrantyCareApi.getAdminDashboard(),warrantyCareApi.getTechnicians(),warrantyCareApi.getProductModels(),warrantyCareApi.getServiceCentres()]); setDashboard(d); setTechnicians(t || []); setModels(m || []); setCentres(c || []) }
   useEffect(() => { refresh().catch(e => notify(e.message, 'error')) }, [])
   async function createTech(e) { e.preventDefault(); try { await warrantyCareApi.registerTechnician(form); notify('Technician account created.'); setForm({ ...form, email: '', displayName: '', password: '' }); await refresh() } catch (err) { notify(err.message, 'error') } }
