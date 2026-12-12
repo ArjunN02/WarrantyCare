@@ -2,42 +2,31 @@
 
 WarrantyCare is a React and ASP.NET Core warranty and repair workflow backed by PostgreSQL.
 
-## Troubleshooting guides and Technician Repair AI
+## Technician Repair Copilot
 
-Manufacturer admins maintain troubleshooting guides under **Troubleshooting guides** in the admin workspace. Each guide belongs to one product model and can be created, edited, viewed, or deactivated. Only active guides for the exact product model on an assigned repair are passed to the technician copilot.
+A technician selects an assigned job and clicks **Generate repair suggestions**. The API verifies the Technician role and assignment, loads repair details through the existing PostgreSQL stored procedure, and sends the product name, manufacturer, model, issue category, and customer complaint to Ollama. Ollama returns a structured issue summary, possible causes, and diagnostic checks. Suggestions are for technician review and are never saved to the work order.
 
-The technician selects an assigned job and clicks **Generate repair suggestions**. The API checks the Technician role and assignment, loads the repair and active guides through a PostgreSQL stored procedure, then asks the locally running Ollama model for structured suggestions. No prompt box is exposed. Technical causes and checks are returned only when they exactly match statements in the active guides; unsupported model text is filtered out. Suggestions are displayed for review and are never written to the work order.
+### Use Ollama Cloud on Render
 
-If there is no active guide for the work order's product model, the API returns the complaint summary, empty cause/check lists, and a message explaining that no technical recommendations were generated.
+The deployed backend can call Ollama Cloud directly, so Ollama does not need to run on your PC. In the Render dashboard, open the WarrantyCare backend service's **Environment** settings and add:
 
-### Apply the database migration
+| Variable | Value |
+| --- | --- |
+| `OLLAMA_BASE_URL` | `https://ollama.com/` |
+| `OLLAMA_MODEL` | `gemma4:31b` |
+| `OLLAMA_API_KEY` | Your key from [Ollama API keys](https://ollama.com/settings/keys) |
 
-Run `backend/database/migrations/005_troubleshooting_guides_and_repair_copilot.sql` in pgAdmin Query Tool after migrations `001` through `004`. It creates the guide table and stored procedures, adds status messages, and inserts conservative demo starter guides for `WC-AF-500` and `WC-RF-300`. The demo notes are labelled for admin review; replace them with manufacturer-approved guidance before production use.
+Keep the API key in Render's environment settings. Do not put it in React code or commit it to GitHub. The backend sends it to Ollama as a Bearer token. Restart/redeploy the backend after adding the variables. Repair product details and customer complaint text are sent to Ollama Cloud to generate suggestions. Cloud inference is billed per token; see [Ollama pricing](https://ollama.com/pricing).
 
-### Run Ollama locally on Windows
+### Run Ollama locally for development
 
-1. Install Ollama from [ollama.com/download/windows](https://ollama.com/download/windows).
-2. In PowerShell, download the configured model:
+Local development still uses Ollama at `http://localhost:11434/` by default. Install Ollama from [ollama.com/download/windows](https://ollama.com/download/windows), then download the local model:
 
-   ```powershell
-   ollama pull qwen2.5:3b
-   ```
+```powershell
+ollama pull qwen3.5:4b
+```
 
-3. Ensure Ollama is running locally. The default API address is `http://localhost:11434/`.
-4. Add these values to the existing, gitignored `backend/src/WarrantyCare.WebApi/confidential.json` alongside the database connection and signing key:
-
-   ```json
-   {
-     "Ollama": {
-       "BaseUrl": "http://localhost:11434/",
-       "Model": "qwen2.5:3b"
-     }
-   }
-   ```
-
-   Merge the `Ollama` section into the existing JSON object; do not replace the existing settings. The backend makes requests to Ollama. The React app does not receive the model configuration.
-
-The model runs on the machine hosting the backend. If WarrantyCare is later hosted on another computer, Ollama must run on that host (or on a backend-accessible private machine) and `Ollama:BaseUrl` must point to it.
+For local overrides, set `OLLAMA_BASE_URL` and `OLLAMA_MODEL` in the backend process environment. The React app never receives the Ollama URL or API key.
 
 ## Run the project
 
