@@ -28,7 +28,11 @@ builder.Services.AddSingleton(new TokenService(signingKey));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
-    policy.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod()));
+    policy.WithOrigins(
+        "http://localhost:5173",
+        "https://warrantycare.nairarjun2002.workers.dev")
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 builder.Services.AddWarrantyCareApplication();
 
 var connectionString = confidentialConfiguration.GetConnectionString("WarrantyCare")
