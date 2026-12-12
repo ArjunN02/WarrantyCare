@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+**/.vs/
+.nuget-cache/
+**/confidential.json
+**/webapi-build.log

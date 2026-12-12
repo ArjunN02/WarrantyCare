@@ -1,0 +1,24 @@
+services:
+  backend:
+    image: warrantycare-api:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "5068:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Docker__DatabaseHost: host.docker.internal
+      Docker__OllamaBaseUrl: http://host.docker.internal:11434/
+    volumes:
+      - ./backend/src/WarrantyCare.WebApi/confidential.json:/app/confidential.json:ro
+
+  frontend:
+    image: warrantycare-frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend

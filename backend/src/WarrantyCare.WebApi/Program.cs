@@ -31,6 +31,16 @@ builder.Services.AddWarrantyCareApplication();
 var connectionString = confidentialConfiguration.GetConnectionString("WarrantyCare")
     ?? throw new InvalidOperationException(
         "Missing ConnectionStrings:WarrantyCare. Add it to the local confidential.json file.");
+// In Docker, localhost means this API container; Compose can override only the DB host while credentials stay in confidential.json.
+var dockerDatabaseHost = builder.Configuration["Docker:DatabaseHost"];
+if (!string.IsNullOrWhiteSpace(dockerDatabaseHost))
+{
+    var connectionStringBuilder = new NpgsqlConnectionStringBuilder(connectionString)
+    {
+        Host = dockerDatabaseHost
+    };
+    connectionString = connectionStringBuilder.ConnectionString;
+}
 builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
 builder.Services.AddScoped<CursorProcedureExecutor>();
 builder.Services.AddScoped<IProductWarrantyProcedures, ProductWarrantyProcedureRepository>();
@@ -41,7 +51,7 @@ builder.Services.AddScoped<IRepairProcedures, RepairProcedureRepository>();
 builder.Services.AddScoped<IRepairSuggestionProcedures, RepairSuggestionProcedureRepository>();
 var ollamaOptions = new OllamaOptions
 {
-    BaseUrl = (confidentialConfiguration["Ollama:BaseUrl"] ?? "http://localhost:11434/").TrimEnd('/') + "/",
+    BaseUrl = (builder.Configuration["Docker:OllamaBaseUrl"] ?? confidentialConfiguration["Ollama:BaseUrl"] ?? "http://localhost:11434/").TrimEnd('/') + "/",
     Model = confidentialConfiguration["Ollama:Model"] ?? "qwen3.5:4b"
 };
 if (!Uri.TryCreate(ollamaOptions.BaseUrl, UriKind.Absolute, out var ollamaBaseAddress))

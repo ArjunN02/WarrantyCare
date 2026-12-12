@@ -5,6 +5,7 @@ frontend/dist/
 # .NET build output
 **/bin/
 **/obj/
+/.nuget-cache/
 **/.vs/
 
 # Local environment and secrets
