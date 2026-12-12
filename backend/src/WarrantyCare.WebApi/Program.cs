@@ -1,4 +1,5 @@
 using Npgsql;
+using System.Net.Http.Headers;
 using WarrantyCare.Application;
 using WarrantyCare.Application.Products;
 using WarrantyCare.Infrastructure.Persistence;
@@ -56,18 +57,34 @@ builder.Services.AddScoped<IServiceCentreProcedures, ServiceCentreProcedureRepos
 builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 builder.Services.AddScoped<IRepairProcedures, RepairProcedureRepository>();
 builder.Services.AddScoped<IRepairSuggestionProcedures, RepairSuggestionProcedureRepository>();
+var ollamaBaseUrl = Environment.GetEnvironmentVariable("OLLAMA_BASE_URL")
+    ?? builder.Configuration["Docker:OllamaBaseUrl"]
+    ?? confidentialConfiguration["Ollama:BaseUrl"]
+    ?? "http://localhost:11434/";
+var ollamaUsesCloud = Uri.TryCreate(ollamaBaseUrl, UriKind.Absolute, out var configuredOllamaAddress)
+    && configuredOllamaAddress.Host.Equals("ollama.com", StringComparison.OrdinalIgnoreCase);
+var ollamaApiKey = Environment.GetEnvironmentVariable("OLLAMA_API_KEY");
+if (ollamaUsesCloud && string.IsNullOrWhiteSpace(ollamaApiKey))
+    throw new InvalidOperationException("Set the OLLAMA_API_KEY environment variable when using Ollama Cloud.");
+
 var ollamaOptions = new OllamaOptions
 {
-    BaseUrl = (builder.Configuration["Docker:OllamaBaseUrl"] ?? confidentialConfiguration["Ollama:BaseUrl"] ?? "http://localhost:11434/").TrimEnd('/') + "/",
-    Model = confidentialConfiguration["Ollama:Model"] ?? "qwen3.5:4b"
+    BaseUrl = ollamaBaseUrl.TrimEnd('/') + "/",
+    Model = Environment.GetEnvironmentVariable("OLLAMA_MODEL")
+        ?? (ollamaUsesCloud
+            ? "gemma4:31b"
+            : confidentialConfiguration["Ollama:Model"] ?? "qwen3.5:4b"),
+    ApiKey = ollamaApiKey
 };
 if (!Uri.TryCreate(ollamaOptions.BaseUrl, UriKind.Absolute, out var ollamaBaseAddress))
-    throw new InvalidOperationException("Ollama:BaseUrl must be an absolute URL in confidential.json.");
+    throw new InvalidOperationException("OLLAMA_BASE_URL or Ollama:BaseUrl must be an absolute URL.");
 builder.Services.AddSingleton(ollamaOptions);
 builder.Services.AddHttpClient<OllamaRepairSuggestionGenerator>(client =>
 {
     client.BaseAddress = ollamaBaseAddress;
     client.Timeout = TimeSpan.FromMinutes(2);
+    if (!string.IsNullOrWhiteSpace(ollamaOptions.ApiKey))
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ollamaOptions.ApiKey);
 });
 builder.Services.AddScoped<IRepairSuggestionGenerator>(services => services.GetRequiredService<OllamaRepairSuggestionGenerator>());
 
