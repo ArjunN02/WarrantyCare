@@ -10,8 +10,11 @@ using WarrantyCare.Application.RepairSuggestions;
 using WarrantyCare.Infrastructure.AI;
 
 var builder = WebApplication.CreateBuilder(args);
+var confidentialDirectory = File.Exists("/etc/secrets/confidential.json")
+    ? "/etc/secrets"
+    : builder.Environment.ContentRootPath;
 var confidentialConfiguration = new ConfigurationBuilder()
-    .SetBasePath(builder.Environment.ContentRootPath)
+    .SetBasePath(confidentialDirectory)
     .AddJsonFile("confidential.json", optional: false, reloadOnChange: false)
     .Build();
 var signingKey = confidentialConfiguration["Auth:SigningKey"];
