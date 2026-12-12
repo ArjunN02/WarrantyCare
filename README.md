@@ -1,63 +1,142 @@
 # WarrantyCare
 
-WarrantyCare is a React and ASP.NET Core warranty and repair workflow backed by PostgreSQL.
+WarrantyCare is a full-stack product warranty and repair management platform built with React, ASP.NET Core, and PostgreSQL, streamlining product registration, warranty validation, repair requests, and service tracking.
 
-## Troubleshooting guides and Technician Repair AI
+## Features
 
-Manufacturer admins maintain troubleshooting guides under **Troubleshooting guides** in the admin workspace. Each guide belongs to one product model and can be created, edited, viewed, or deactivated. Only active guides for the exact product model on an assigned repair are passed to the technician copilot.
+### Customer
 
-The technician selects an assigned job and clicks **Generate repair suggestions**. The API checks the Technician role and assignment, loads the repair and active guides through a PostgreSQL stored procedure, then asks the locally running Ollama model for structured suggestions. No prompt box is exposed. Technical causes and checks are returned only when they exactly match statements in the active guides; unsupported model text is filtered out. Suggestions are displayed for review and are never written to the work order.
+- Create an account and sign in.
+- Register products with serial number and purchase date.
+- Check warranty coverage and expiration dates.
+- Submit repair requests for registered products.
+- Track repair status and review status history.
+- Accept or decline repair estimates.
 
-If there is no active guide for the work order's product model, the API returns the complaint summary, empty cause/check lists, and a message explaining that no technical recommendations were generated.
+### Technician
 
-### Apply the database migration
+- View assigned repair jobs.
+- Record diagnosis and repair details.
+- Submit estimates for out-of-warranty repairs.
+- Record parts used and completion summaries.
+- Request AI-generated repair suggestions for a work order. Suggestions are for review only and do not update the repair record.
 
-Run `backend/database/migrations/005_troubleshooting_guides_and_repair_copilot.sql` in pgAdmin Query Tool after migrations `001` through `004`. It creates the guide table and stored procedures, adds status messages, and inserts conservative demo starter guides for `WC-AF-500` and `WC-RF-300`. The demo notes are labelled for admin review; replace them with manufacturer-approved guidance before production use.
+### Manufacturer administrator
 
-### Run Ollama locally on Windows
+- View operational information.
+- Manage product models, warranty policies, and service centres.
+- Manage technicians and assign them to repair jobs.
 
-1. Install Ollama from [ollama.com/download/windows](https://ollama.com/download/windows).
-2. In PowerShell, download the configured model:
+## Technology and architecture
 
-   ```powershell
-   ollama pull qwen2.5:3b
-   ```
+- **Frontend:** ReactJS, Vite 6.
+- **Backend:** ASP.NET Core Web API on .NET 8.
+- **Database:** PostgreSQL.
+- **AI suggestions:** Ollama.
+- **Containers:** Docker Compose for the frontend and backend.
 
-3. Ensure Ollama is running locally. The default API address is `http://localhost:11434/`.
-4. Add these values to the existing, gitignored `backend/src/WarrantyCare.WebApi/confidential.json` alongside the database connection and signing key:
+The backend is organized using Clean Architecture:
 
-   ```json
-   {
-     "Ollama": {
-       "BaseUrl": "http://localhost:11434/",
-       "Model": "qwen2.5:3b"
-     }
-   }
-   ```
+```text
+backend/
+├── src/
+│   ├── WarrantyCare.Domain/          # Core entities and business concepts
+│   ├── WarrantyCare.Application/     # Use cases, contracts, and validation
+│   ├── WarrantyCare.Infrastructure/  # PostgreSQL and Ollama implementations
+│   └── WarrantyCare.WebApi/          # HTTP endpoints and application setup
+└── database/migrations/               # PostgreSQL schema and procedures
 
-   Merge the `Ollama` section into the existing JSON object; do not replace the existing settings. The backend makes requests to Ollama. The React app does not receive the model configuration.
-
-The model runs on the machine hosting the backend. If WarrantyCare is later hosted on another computer, Ollama must run on that host (or on a backend-accessible private machine) and `Ollama:BaseUrl` must point to it.
-
-## Run the project
-
-Start the backend:
-
-```powershell
-cd D:\Full_Stack_Projects\WARRANTYCARE\backend
-dotnet run --project .\src\WarrantyCare.WebApi\WarrantyCare.WebApi.csproj
+frontend/
+└── src/                               # React application and API client
 ```
 
-Start the frontend in a second PowerShell window:
+Database operations and workflow rules are implemented through PostgreSQL procedures. The C# repositories call those procedures; they do not contain application SQL queries.
+
+## Run locally
+
+### Prerequisites
+
+- .NET 8 SDK
+- Node.js and npm
+- PostgreSQL
+- Ollama, if you want to use local AI suggestions
+
+### 1. Prepare PostgreSQL
+
+Create a PostgreSQL database and run the SQL files in `backend/database/migrations/` in numeric order (`001` through `008`) using pgAdmin or `psql`. Run them once when initializing a new database; do not rerun migrations on a database that already has them applied.
+
+### 2. Configure backend secrets
+
+Create `backend/src/WarrantyCare.WebApi/confidential.json`. This file is ignored by Git. Use your own database values and a signing key of at least 32 characters:
+
+```json
+{
+  "ConnectionStrings": {
+    "WarrantyCare": "Host=localhost;Port=5432;Database=YOUR_DATABASE;Username=YOUR_USERNAME;Password=YOUR_PASSWORD"
+  },
+  "Auth": {
+    "SigningKey": "REPLACE_WITH_A_RANDOM_SECRET_AT_LEAST_32_CHARACTERS"
+  },
+  "Ollama": {
+    "BaseUrl": "http://localhost:11434/",
+    "Model": "qwen3.5:4b"
+  }
+}
+```
+
+For local AI, install Ollama and download the model:
 
 ```powershell
-cd D:\Full_Stack_Projects\WARRANTYCARE\frontend
+ollama pull qwen3.5:4b
+```
+
+The backend calls Ollama. The API key or model configuration is not sent to the React app. Ollama Cloud requires cloud usage credits; the local setup above runs the model on your own machine.
+
+### 3. Start the backend
+
+From the project root:
+
+```powershell
+cd backend
+dotnet run --project .\src\WarrantyCare.WebApi\WarrantyCare.WebApi.csproj --launch-profile http
+```
+
+The backend runs at `http://localhost:5068`. In Development, Swagger is available at `http://localhost:5068/swagger`.
+
+### 4. Start the frontend
+
+Open a second terminal from the project root:
+
+```powershell
+cd frontend
+npm install
 npm run dev
 ```
 
-Run backend tests:
+Open `http://localhost:5173`. Vite forwards `/api` requests to the backend at `http://localhost:5068`.
+
+## Run with Docker Compose
+
+Docker Compose starts the React frontend and ASP.NET Core backend. PostgreSQL and Ollama remain services on the host machine; the backend connects to them using `host.docker.internal`.
+
+From the project root, with Docker Desktop, PostgreSQL, and (for AI) Ollama running:
 
 ```powershell
-cd D:\Full_Stack_Projects\WARRANTYCARE\backend
-dotnet test .\WarrantyCare.sln
+docker compose up -d --build
+docker compose ps
 ```
+
+- Frontend: `http://localhost:5173`
+- Backend API: `http://localhost:5068`
+
+Stop the containers with:
+
+```powershell
+docker compose down
+```
+
+## Configuration notes
+
+- `confidential.json` contains local database credentials and the JWT signing key. It is excluded from Git.
+- The frontend API base defaults to `/api`, which works with the Vite proxy locally and Nginx in the frontend container.
+- For hosted AI, the backend needs a reachable Ollama service and appropriate credentials. Ollama Cloud use is billed according to Ollama's current pricing.
