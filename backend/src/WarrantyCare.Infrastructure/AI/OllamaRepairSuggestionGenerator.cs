@@ -10,7 +10,6 @@ public sealed class OllamaOptions
 {
     public string BaseUrl { get; init; } = "http://localhost:11434/";
     public string Model { get; init; } = "qwen3.5:4b";
-    public string? ApiKey { get; init; }
 }
 
 public sealed class OllamaRepairSuggestionGenerator(HttpClient httpClient, OllamaOptions options) : IRepairSuggestionGenerator
@@ -41,7 +40,7 @@ public sealed class OllamaRepairSuggestionGenerator(HttpClient httpClient, Ollam
             {
                 model = options.Model,
                 stream = false,
-                // Keep local Ollama models warm for repeat technician requests.
+                // Keep the model ready for repeat technician requests instead of unloading it after the default idle window.
                 keep_alive = "15m",
                 // This endpoint needs the final JSON answer, not a separate reasoning trace.
                 // Disabling thinking also avoids spending the entire generation budget before content is emitted.
@@ -88,7 +87,7 @@ public sealed class OllamaRepairSuggestionGenerator(HttpClient httpClient, Ollam
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
         {
             throw new RepairSuggestionGenerationException(
-                "The configured Ollama service could not generate repair suggestions. Check its URL, API key, model, and availability.", exception);
+                "The local AI service could not generate repair suggestions. Check that Ollama is running and the configured model is available.", exception);
         }
     }
 
