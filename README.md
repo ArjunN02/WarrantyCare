@@ -63,7 +63,7 @@ Database operations and workflow rules are implemented through PostgreSQL proced
 
 ### 1. Prepare PostgreSQL
 
-Create a PostgreSQL database and run the SQL files in `backend/database/migrations/` in numeric order (`001` through `008`) using pgAdmin or `psql`. Run them once when initializing a new database; do not rerun migrations on a database that already has them applied.
+Create a PostgreSQL database with the tables and stored procedures. The API does not create the database schema automatically.
 
 ### 2. Configure backend secrets
 
@@ -90,7 +90,9 @@ For local AI, install Ollama and download the model:
 ollama pull qwen3.5:4b
 ```
 
-The backend calls Ollama. The API key or model configuration is not sent to the React app. Ollama Cloud requires cloud usage credits; the local setup above runs the model on your own machine.
+The backend calls Ollama running on your machine. Keep Ollama running while using AI suggestions. The model configuration stays in the backend and is not sent to the React app.
+
+> **Render deployment:** If Ollama is running only on your laptop, the public Render backend cannot reach it. There, `localhost` means the Render server/container, not your laptop. AI suggestions are available when you run the backend locally (or with local Docker Compose while Ollama is running on the same machine); they are unavailable from the public Render deployment in this setup.
 
 ### 3. Start the backend
 
@@ -117,7 +119,7 @@ Open `http://localhost:5173`. Vite forwards `/api` requests to the backend at `h
 
 ## Run with Docker Compose
 
-Docker Compose starts the React frontend and ASP.NET Core backend. PostgreSQL and Ollama remain services on the host machine; the backend connects to them using `host.docker.internal`.
+Docker Compose starts the React frontend and ASP.NET Core backend. PostgreSQL and Ollama remain services on the host machine; the backend connects to them using `host.docker.internal`. This lets the locally running backend container reach Ollama on your laptop.
 
 From the project root, with Docker Desktop, PostgreSQL, and (for AI) Ollama running:
 
@@ -139,4 +141,4 @@ docker compose down
 
 - `confidential.json` contains local database credentials and the JWT signing key. It is excluded from Git.
 - The frontend API base defaults to `/api`, which works with the Vite proxy locally and Nginx in the frontend container.
-- For hosted AI, the backend needs a reachable Ollama service and appropriate credentials. Ollama Cloud use is billed according to Ollama's current pricing.
+- AI suggestions require the backend to reach a running local Ollama service. They are not available on Render while Ollama runs only on your laptop.
