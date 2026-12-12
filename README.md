@@ -63,7 +63,7 @@ Database operations and workflow rules are implemented through PostgreSQL proced
 
 ### 1. Prepare PostgreSQL
 
-Create a PostgreSQL database with the tables and stored procedures. The API does not create the database schema automatically.
+Create a PostgreSQL database with the tables and stored procedures.
 
 ### 2. Configure backend secrets
 
