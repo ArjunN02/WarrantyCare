@@ -136,9 +136,3 @@ Stop the containers with:
 ```powershell
 docker compose down
 ```
-
-## Configuration notes
-
-- `confidential.json` contains local database credentials and the JWT signing key. It is excluded from Git.
-- The frontend API base defaults to `/api`, which works with the Vite proxy locally and Nginx in the frontend container.
-- AI suggestions require the backend to reach a running local Ollama service. They are not available on Render while Ollama runs only on your laptop.
