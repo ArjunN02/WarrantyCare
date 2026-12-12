@@ -121,3 +121,6 @@ select option{color:#263e59;background:#fff;font:500 13px "DM Sans","Segoe UI",s
 .link-button:hover{transform:none;box-shadow:none;filter:none;text-decoration:underline}
 /* Use a neutral outline for notifications instead of the curved color stripe. */
 .toast-success,.toast-error{border-left:1px solid #dce8e7}
+
+/* Keep the login wordmark readable on its white card. */
+.auth-card .auth-brand{color:#1a304e}
